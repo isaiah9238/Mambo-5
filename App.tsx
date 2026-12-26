@@ -14,11 +14,13 @@ import Loading from './components/Loading';
 import IntroScreen from './components/IntroScreen';
 import SearchResults from './components/SearchResults';
 import Chatbot from './components/Chatbot';
+import MovingPartsLab from './components/MovingPartsLab';
 import { getSampleInfographic } from './utils/sampleInfographic';
-import { Search, AlertCircle, History, GraduationCap, Palette, Microscope, Atom, Compass, Globe, Sun, Moon, Sparkles, Copy, Check, Eye, Bot, MessageSquare, ExternalLink } from 'lucide-react';
+import { Search, AlertCircle, History, GraduationCap, Palette, Microscope, Atom, Compass, Globe, Sun, Moon, Sparkles, Copy, Check, Eye, Bot, ExternalLink, Orbit } from 'lucide-react';
 
 const App: React.FC = () => {
   const [showIntro, setShowIntro] = useState(false);
+  const [activeWorkspace, setActiveWorkspace] = useState<'moving-parts' | 'studio'>('moving-parts');
   const [topic, setTopic] = useState('A glass globe with a mixture of elements that when Agitated become a small galaxy');
   const [complexityLevel, setComplexityLevel] = useState<ComplexityLevel>('Expert');
   const [visualStyle, setVisualStyle] = useState<VisualStyle>('Futuristic');
@@ -85,6 +87,14 @@ const App: React.FC = () => {
     setVisualStyle(sample.style || 'Futuristic');
     setLanguage(sample.language || 'English');
     setError(null);
+    setActiveWorkspace('studio');
+  };
+
+  const handleOpenTopicInStudio = (newTopic: string) => {
+    setTopic(newTopic);
+    setError(null);
+    setActiveWorkspace('studio');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleGenerate = async (e: React.FormEvent) => {
@@ -200,9 +210,9 @@ const App: React.FC = () => {
           }}></div>
 
           {/* Navbar */}
-          <header className="border-b border-slate-200 dark:border-white/10 sticky top-0 z-50 backdrop-blur-md bg-white/70 dark:bg-slate-950/60 transition-colors">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 md:h-20 flex items-center justify-between">
-              <div className="flex items-center gap-3 md:gap-4 group">
+          <header className="border-b border-slate-200 dark:border-white/10 sticky top-0 z-50 backdrop-blur-md bg-white/75 dark:bg-slate-950/70 transition-colors">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 md:h-20 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3 md:gap-4 group shrink-0">
                 <div className="relative scale-90 md:scale-100">
                     <div className="absolute inset-0 bg-cyan-500 blur-lg opacity-20 dark:opacity-40 group-hover:opacity-60 transition-opacity"></div>
                     <div className="bg-white dark:bg-gradient-to-br dark:from-slate-900 dark:to-slate-800 p-2.5 rounded-xl border border-slate-200 dark:border-white/10 relative z-10 shadow-sm dark:shadow-none">
@@ -210,37 +220,65 @@ const App: React.FC = () => {
                     </div>
                 </div>
                 <div className="flex flex-col">
-                    <span className="font-display font-bold text-lg md:text-2xl tracking-tight text-slate-900 dark:text-white leading-tight">
+                    <span className="font-display font-bold text-lg md:text-2xl tracking-tight text-slate-900 dark:text-white leading-tight whitespace-nowrap">
                     InfoGenius <span className="text-cyan-600 dark:text-cyan-400">Vision</span>
                     </span>
-                    <span className="text-[8px] md:text-[10px] uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400 font-medium">Visual Knowledge Engine</span>
+                    <span className="text-[8px] md:text-[10px] uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap">Visual Knowledge Engine</span>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              {/* Center Navigation */}
+              <nav className="hidden md:flex items-center gap-1 p-1 rounded-xl bg-slate-100/90 dark:bg-slate-900/90 border border-slate-200 dark:border-white/10 shrink-0" aria-label="Workspace navigation">
+                <button
+                  type="button"
+                  onClick={() => setActiveWorkspace('moving-parts')}
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                    activeWorkspace === 'moving-parts'
+                      ? 'bg-white dark:bg-slate-800 text-cyan-700 dark:text-cyan-300 shadow-sm border border-slate-200/80 dark:border-white/10'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-transparent'
+                  }`}
+                >
+                  <Orbit className="w-3.5 h-3.5 shrink-0" />
+                  <span>Moving Parts Lab</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveWorkspace('studio')}
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                    activeWorkspace === 'studio'
+                      ? 'bg-white dark:bg-slate-800 text-cyan-700 dark:text-cyan-300 shadow-sm border border-slate-200/80 dark:border-white/10'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-transparent'
+                  }`}
+                >
+                  <Microscope className="w-3.5 h-3.5 shrink-0" />
+                  <span>Infographic Studio</span>
+                </button>
+              </nav>
+
+              <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={handleLoadSample}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 font-semibold text-xs transition-all shadow-sm cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 font-semibold text-xs transition-all shadow-sm cursor-pointer whitespace-nowrap shrink-0"
                     title="Load sample galaxy globe visual & verified report"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-cyan-500" />
+                    <Sparkles className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
                     <span className="hidden sm:inline">Demo Visual</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setIsChatOpen(true)}
-                    className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/25 font-semibold text-xs transition-all shadow-sm cursor-pointer"
+                    className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/25 font-semibold text-xs transition-all shadow-sm cursor-pointer whitespace-nowrap shrink-0"
                     title="Open Gemini Multi-Turn Chatbot"
                   >
-                    <Bot className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-                    <span className="hidden sm:inline">Gemini Chatbot</span>
+                    <Bot className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0" />
+                    <span className="hidden lg:inline">Gemini Chatbot</span>
                   </button>
 
                   <button 
                     onClick={() => setIsDarkMode(!isDarkMode)}
-                    className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-cyan-600 dark:hover:text-cyan-300 transition-colors border border-slate-200 dark:border-white/10 shadow-sm cursor-pointer"
+                    className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-cyan-600 dark:hover:text-cyan-300 transition-colors border border-slate-200 dark:border-white/10 shadow-sm cursor-pointer shrink-0"
                     title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
                     aria-label="Toggle dark mode"
                   >
@@ -248,9 +286,44 @@ const App: React.FC = () => {
                   </button>
               </div>
             </div>
+
+            {/* Compact Mobile Navigation Row */}
+            <div className="md:hidden border-t border-slate-200/80 dark:border-white/10 px-4 py-2 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveWorkspace('moving-parts')}
+                className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
+                  activeWorkspace === 'moving-parts'
+                    ? 'bg-cyan-600 text-white shadow-sm'
+                    : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                <Orbit className="w-3.5 h-3.5 shrink-0" />
+                <span>Moving Parts Lab</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveWorkspace('studio')}
+                className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
+                  activeWorkspace === 'studio'
+                    ? 'bg-cyan-600 text-white shadow-sm'
+                    : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                <Microscope className="w-3.5 h-3.5 shrink-0" />
+                <span>Infographic Studio</span>
+              </button>
+            </div>
           </header>
 
           <main className="px-3 sm:px-6 py-4 md:py-8 relative z-10">
+            {activeWorkspace === 'moving-parts' ? (
+              <MovingPartsLab
+                isDarkMode={isDarkMode}
+                onGenerateInfographic={handleOpenTopicInStudio}
+              />
+            ) : (
+              <>
             
             <div className={`max-w-6xl mx-auto transition-all duration-500 ${imageHistory.length > 0 ? 'mb-4 md:mb-8' : 'min-h-[50vh] md:min-h-[70vh] flex flex-col justify-center'}`}>
               
@@ -548,6 +621,8 @@ const App: React.FC = () => {
                 </div>
             )}
 
+              </>
+            )}
           </main>
         </div>
       )}
@@ -577,8 +652,7 @@ const App: React.FC = () => {
         onClose={() => setIsChatOpen(false)}
         activeImage={imageHistory[0] || null}
         onUseTopic={(newTopic) => {
-          setTopic(newTopic);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          handleOpenTopicInStudio(newTopic);
         }}
       />
     </>

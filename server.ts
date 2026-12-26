@@ -1,7 +1,7 @@
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { createServer as createViteServer } from 'vite';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -246,7 +246,7 @@ app.post('/api/research', async (req, res) => {
     let response;
     let researchSuccess = false;
     
-    // Attempt 1: Primary text model with Google Search grounding
+    // Attempt 1: Primary text model with Google Search grounding (LOW thinking minimizes latency)
     try {
       response = await withTimeout(
         ai.models.generateContent({
@@ -254,9 +254,12 @@ app.post('/api/research', async (req, res) => {
           contents: systemPrompt,
           config: {
             tools: [{ googleSearch: {} }],
+            thinkingConfig: {
+              thinkingLevel: ThinkingLevel.LOW,
+            },
           },
         }),
-        22000,
+        55000,
         'Search-grounded research'
       );
       researchSuccess = true;
@@ -264,15 +267,20 @@ app.post('/api/research', async (req, res) => {
       if (isFatalBillingOrAuthError(searchErr)) {
         throw searchErr;
       }
-      console.warn('Search-grounded research failed, trying without search grounding:', searchErr?.message);
+      console.log('Search-grounded research fell back to standard research:', searchErr?.message);
       // Attempt 2: Primary text model without search tool (avoids search grounding quota/rate limit)
       try {
         response = await withTimeout(
           ai.models.generateContent({
             model: PRIMARY_TEXT_MODEL,
             contents: systemPrompt,
+            config: {
+              thinkingConfig: {
+                thinkingLevel: ThinkingLevel.LOW,
+              },
+            },
           }),
-          18000,
+          35000,
           'Primary research'
         );
         researchSuccess = true;
@@ -280,7 +288,7 @@ app.post('/api/research', async (req, res) => {
         if (isFatalBillingOrAuthError(flashErr)) {
           throw flashErr;
         }
-        console.warn('Primary research failed, trying fallback lite model:', flashErr?.message);
+        console.log('Primary research fell back to lite model:', flashErr?.message);
         // Attempt 3: Flash Lite model
         try {
           response = await withTimeout(
@@ -288,7 +296,7 @@ app.post('/api/research', async (req, res) => {
               model: FALLBACK_TEXT_MODEL,
               contents: systemPrompt,
             }),
-            18000,
+            30000,
             'Fallback research'
           );
           researchSuccess = true;
@@ -296,7 +304,7 @@ app.post('/api/research', async (req, res) => {
           if (isFatalBillingOrAuthError(liteErr)) {
             throw liteErr;
           }
-          console.warn('All LLM research attempts hit rate limits or quotas. Using intelligent fallback synthesis...');
+          console.log('All LLM research attempts unavailable; using fallback synthesis.');
         }
       }
     }
@@ -334,11 +342,11 @@ Create a detailed, visually stunning, high-definition ${style.toLowerCase()} inf
 
     // Extract Grounding (Search Results)
     const searchResults: Array<{ title: string; url: string }> = [];
-    const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks;
+    const chunks = response?.candidates?.[0]?.groundingMetadata?.groundingChunks;
 
-    if (chunks) {
+    if (Array.isArray(chunks)) {
       chunks.forEach(chunk => {
-        if (chunk.web?.uri && chunk.web?.title) {
+        if (chunk?.web?.uri && chunk?.web?.title) {
           searchResults.push({
             title: chunk.web.title,
             url: chunk.web.uri,
@@ -710,6 +718,9 @@ app.post('/api/chat', async (req, res) => {
     if (systemInstruction && typeof systemInstruction === 'string' && systemInstruction.trim()) {
       baseConfig.systemInstruction = systemInstruction.trim();
     }
+    if (chosenModel === 'gemini-4-hydrogen') {
+      baseConfig.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
+    }
 
     let replyText = '';
     let actualModel = chosenModel;
@@ -725,7 +736,7 @@ app.post('/api/chat', async (req, res) => {
         chat.sendMessage({
           message: message.trim(),
         }),
-        30000,
+        60000,
         'Chat response'
       );
 
@@ -734,17 +745,24 @@ app.post('/api/chat', async (req, res) => {
       if (isFatalBillingOrAuthError(primaryErr)) {
         throw primaryErr;
       }
-      console.warn(`Primary chat model (${chosenModel}) failed:`, primaryErr?.message);
+      console.log(`Primary chat model (${chosenModel}) fell back:`, primaryErr?.message);
 
       const fallbackModel =
         chosenModel === 'gemini-4-argon' || chosenModel === 'gemini-3.1-pro-preview'
           ? 'gemini-4-hydrogen'
           : 'gemini-3.1-flash-lite';
-      console.warn(`Attempting fallback chat model (${fallbackModel})...`);
+
+      const fallbackConfig: any = {};
+      if (systemInstruction && typeof systemInstruction === 'string' && systemInstruction.trim()) {
+        fallbackConfig.systemInstruction = systemInstruction.trim();
+      }
+      if (fallbackModel === 'gemini-4-hydrogen') {
+        fallbackConfig.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
+      }
 
       const fallbackChat = ai.chats.create({
         model: fallbackModel,
-        config: baseConfig,
+        config: fallbackConfig,
         history: formattedHistory,
       });
 
@@ -752,7 +770,7 @@ app.post('/api/chat', async (req, res) => {
         fallbackChat.sendMessage({
           message: message.trim(),
         }),
-        25000,
+        45000,
         'Fallback chat response'
       );
 
